@@ -8,20 +8,21 @@ project_root = Path(SPECPATH)
 icon_file = project_root / "assets" / "icon.ico"
 version_file = project_root / "version_info.txt"
 
+datas = [("config/settings.json", "config")]
+if icon_file.exists():
+    datas.append((str(icon_file), "assets"))
+
 analysis = Analysis(
     ["desktop_app.py"],
     pathex=[str(project_root)],
     binaries=[],
-    datas=[("config/settings.json", "config")],
+    datas=datas,
     hiddenimports=[],
     hookspath=[],
     runtime_hooks=[],
     excludes=["pytest"],
     noarchive=False,
 )
-
-if icon_file.exists():
-    analysis.datas.append((str(icon_file), "assets"))
 
 pyz = PYZ(analysis.pure)
 
