@@ -1,0 +1,104 @@
+name: CI / Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Run tests
+        run: pytest
+
+  build-windows:
+    name: Build EXE Windows
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Run tests (Windows)
+        run: pytest
+      - name: Generate application icon
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make_icon.ps1
+      - name: Build desktop application
+        run: pyinstaller --noconfirm --clean GOLD_AI_12000.spec
+      - name: Smoke test executable
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath "dist\GOLD_AI_12000\GOLD_AI_12000.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            Write-Error "Le self-test de l'executable a echoue (code $($process.ExitCode))."
+            exit 1
+          }
+          Write-Host "Self-test OK."
+      - name: Package application
+        shell: pwsh
+        run: Compress-Archive -Path dist/GOLD_AI_12000 -DestinationPath GOLD_AI_12000-Windows.zip -Force
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOLD-AI-12000-Windows
+          path: GOLD_AI_12000-Windows.zip
+          if-no-files-found: error
+      - name: Read application version
+        id: version
+        shell: pwsh
+        run: |
+          $version = python -c "import gold_ai; print(gold_ai.__version__)"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Publish release for new version (push or manual run on main)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${{ steps.version.outputs.version }}"
+          gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag deja publiee : rien a faire."
+            exit 0
+          }
+          gh release create $tag GOLD_AI_12000-Windows.zip --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "GOLD AI 12,000 AGENTS $tag" --notes "Build Windows automatique. Mode simulation uniquement : aucun ordre reel n'est envoye. Telecharger GOLD_AI_12000-Windows.zip, l'extraire, puis lancer GOLD_AI_12000.exe."
+      - name: Publish release for pushed tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release ${{ github.ref_name }} deja publiee : rien a faire."
+            exit 0
+          }
+          gh release create "${{ github.ref_name }}" GOLD_AI_12000-Windows.zip --repo "${{ github.repository }}" --title "GOLD AI 12,000 AGENTS ${{ github.ref_name }}" --generate-notes
