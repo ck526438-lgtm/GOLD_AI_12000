@@ -1,0 +1,2 @@
+# Aucune dépendance d'exécution : l'application utilise uniquement la bibliothèque standard Python.
+# Les outils de développement et de build sont listés dans requirements-dev.txt.

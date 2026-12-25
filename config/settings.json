@@ -1,0 +1,13 @@
+{
+  "symbol": "XAUUSD",
+  "timeframe": "M1",
+  "agent_count": 12000,
+  "data_source": "simulation",
+  "max_spread_points": 40,
+  "max_risk_per_trade_pct": 0.5,
+  "max_daily_loss_pct": 2.0,
+  "max_drawdown_pct": 5.0,
+  "max_open_positions": 2,
+  "starting_balance": 1000.0,
+  "simulation_only": true
+}
