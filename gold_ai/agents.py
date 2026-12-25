@@ -85,13 +85,12 @@ def _evaluate_team(team: str, features: Dict[str, float], spread_points: float) 
     direction, confidence, reason = _HOLD, 0.50, "Pas de signal suffisamment clair"
 
     if team in TREND_TEAMS:
-        score = features["trend"]
         if features["rsi"] > RSI_OVERBOUGHT or features["rsi"] < RSI_OVERSOLD:
-            score *= -1
-        if score:
-            direction = _BUY if score > 0 else _SELL
+            direction, confidence, reason = _HOLD, 0.55, "RSI en zone extrême : abstention"
+        else:
+            direction = _BUY if features["trend"] > 0 else _SELL
             confidence = min(0.85, 0.55 + abs(features["rsi"] - 50) / 180)
-            reason = "Tendance EMA et filtre RSI"
+            reason = "Tendance EMA, RSI non extrême"
     elif team in MOMENTUM_TEAMS:
         score = features["momentum"]
         if score:
@@ -104,9 +103,8 @@ def _evaluate_team(team: str, features: Dict[str, float], spread_points: float) 
     elif team in GUARD_TEAMS:
         direction, confidence, reason = _HOLD, 0.60, "Données calendrier/risque non intégrées"
     elif team == "STATISTICS":
-        score = features["momentum"] * features["trend"]
-        if score:
-            direction = _BUY if score > 0 else _SELL
+        if features["momentum"] == features["trend"]:
+            direction = _BUY if features["trend"] > 0 else _SELL
             confidence, reason = 0.57, "Concordance statistique simplifiée"
     elif team == "MACHINE_LEARNING":
         direction, confidence, reason = _HOLD, 0.50, "Modèle ML non entraîné dans le MVP"
