@@ -50,7 +50,7 @@ Prérequis : Python 3.11 ou 3.12.
 git clone https://github.com/ck526438-lgtm/GOLD_AI_12000.git
 cd GOLD_AI_12000
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.venv/Scripts/Activate.ps1
 pip install -r requirements-dev.txt
 
 # Application desktop
